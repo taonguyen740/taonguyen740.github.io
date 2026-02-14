@@ -1,0 +1,396 @@
+/* ============================================
+   Valentine Heart - Design System
+   ============================================ */
+
+:root {
+  --bg-primary: #0a0010;
+  --bg-secondary: #120020;
+  --heart-red: #ff1744;
+  --heart-pink: #ff4081;
+  --heart-deep: #c51162;
+  --heart-glow: #ff6090;
+  --gold-accent: #ffd700;
+  --text-light: #fff0f5;
+  --text-glow: rgba(255, 64, 129, 0.8);
+  --font-display: "Dancing Script", cursive;
+  --font-body: "Outfit", sans-serif;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-primary);
+  font-family: var(--font-body);
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  background: radial-gradient(
+    ellipse at center,
+    var(--bg-secondary) 0%,
+    var(--bg-primary) 70%
+  );
+}
+
+/* ============================================
+   Splash Screen
+   ============================================ */
+
+#splash-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 9999;
+  background: radial-gradient(ellipse at center, #1a0030 0%, #0a0010 70%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    opacity 0.8s ease,
+    visibility 0.8s ease;
+}
+
+#splash-screen.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.splash-content {
+  text-align: center;
+  animation: splashFadeIn 1s ease forwards;
+}
+
+.splash-heart {
+  font-size: 6rem;
+  animation: splashHeartBeat 1.2s ease-in-out infinite;
+  filter: drop-shadow(0 0 30px rgba(255, 23, 68, 0.6));
+  margin-bottom: 1.5rem;
+}
+
+.splash-title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  color: var(--text-light);
+  text-shadow:
+    0 0 20px var(--text-glow),
+    0 0 40px var(--heart-pink),
+    0 0 80px var(--heart-deep);
+  margin-bottom: 2rem;
+}
+
+.splash-hint {
+  font-family: var(--font-body);
+  font-size: clamp(0.9rem, 2vw, 1.2rem);
+  color: var(--heart-glow);
+  letter-spacing: 3px;
+  animation: splashHintPulse 2s ease-in-out infinite;
+}
+
+@keyframes splashHeartBeat {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  15% {
+    transform: scale(1.25);
+  }
+  30% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.15);
+  }
+  60% {
+    transform: scale(1);
+  }
+}
+
+@keyframes splashHintPulse {
+  0%,
+  100% {
+    opacity: 0.5;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes splashFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ============================================
+   Background Particles
+   ============================================ */
+
+#background-particles {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.bg-particle {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0;
+  animation: floatParticle linear infinite;
+}
+
+@keyframes floatParticle {
+  0% {
+    opacity: 0;
+    transform: translateY(100vh) scale(0);
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-10vh) scale(1);
+  }
+}
+
+/* ============================================
+   Canvas
+   ============================================ */
+
+#heart-canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+}
+
+/* ============================================
+   Text Overlay
+   ============================================ */
+
+#text-overlay {
+  position: fixed;
+  top: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  text-align: center;
+  pointer-events: none;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 4.5rem);
+  font-weight: 700;
+  color: var(--text-light);
+  text-shadow:
+    0 0 20px var(--text-glow),
+    0 0 40px var(--heart-pink),
+    0 0 80px var(--heart-deep),
+    0 0 120px rgba(197, 17, 98, 0.3);
+  letter-spacing: 2px;
+  animation: titlePulse 3s ease-in-out infinite;
+  margin-bottom: 0.5rem;
+}
+
+.subtitle {
+  font-family: var(--font-body);
+  font-size: clamp(1rem, 2.5vw, 1.5rem);
+  font-weight: 300;
+  color: var(--heart-glow);
+  text-shadow: 0 0 15px var(--text-glow);
+  letter-spacing: 4px;
+  opacity: 0.9;
+  animation: subtitleFade 4s ease-in-out infinite;
+}
+
+@keyframes titlePulse {
+  0%,
+  100% {
+    transform: scale(1);
+    text-shadow:
+      0 0 20px var(--text-glow),
+      0 0 40px var(--heart-pink),
+      0 0 80px var(--heart-deep);
+  }
+  50% {
+    transform: scale(1.05);
+    text-shadow:
+      0 0 30px var(--text-glow),
+      0 0 60px var(--heart-pink),
+      0 0 100px var(--heart-deep),
+      0 0 140px rgba(197, 17, 98, 0.4);
+  }
+}
+
+@keyframes subtitleFade {
+  0%,
+  100% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* ============================================
+   Message Container
+   ============================================ */
+
+#message-container {
+  position: fixed;
+  bottom: 8%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  text-align: center;
+  pointer-events: none;
+}
+
+.love-message {
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  font-weight: 400;
+  color: var(--gold-accent);
+  text-shadow:
+    0 0 10px rgba(255, 215, 0, 0.5),
+    0 0 30px rgba(255, 215, 0, 0.3),
+    0 0 60px rgba(255, 215, 0, 0.15);
+  letter-spacing: 1px;
+  animation: messagePulse 5s ease-in-out infinite;
+}
+
+@keyframes messagePulse {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.03);
+  }
+}
+
+/* ============================================
+   Music Toggle Button
+   ============================================ */
+
+.music-btn {
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  z-index: 100;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 64, 129, 0.5);
+  background: rgba(18, 0, 32, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  color: var(--heart-pink);
+  transition: all 0.3s ease;
+  box-shadow:
+    0 0 20px rgba(255, 23, 68, 0.2),
+    0 0 40px rgba(255, 23, 68, 0.1);
+  animation: musicBtnPulse 2s ease-in-out infinite;
+}
+
+.music-btn:hover {
+  transform: scale(1.1);
+  border-color: var(--heart-pink);
+  box-shadow:
+    0 0 25px rgba(255, 23, 68, 0.4),
+    0 0 50px rgba(255, 23, 68, 0.2);
+}
+
+.music-btn.playing {
+  border-color: var(--heart-glow);
+  animation: none;
+  box-shadow:
+    0 0 20px rgba(255, 96, 144, 0.4),
+    0 0 40px rgba(255, 96, 144, 0.2);
+}
+
+.music-btn.playing #music-icon {
+  animation: musicSpin 3s linear infinite;
+}
+
+@keyframes musicBtnPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 0 20px rgba(255, 23, 68, 0.2),
+      0 0 40px rgba(255, 23, 68, 0.1);
+  }
+  50% {
+    box-shadow:
+      0 0 30px rgba(255, 23, 68, 0.4),
+      0 0 60px rgba(255, 23, 68, 0.2),
+      0 0 80px rgba(255, 23, 68, 0.1);
+  }
+}
+
+@keyframes musicSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ============================================
+   Responsive
+   ============================================ */
+
+@media (max-width: 768px) {
+  #text-overlay {
+    top: 5%;
+  }
+
+  #message-container {
+    bottom: 5%;
+  }
+
+  .music-btn {
+    width: 48px;
+    height: 48px;
+    bottom: 20px;
+    right: 20px;
+    font-size: 1.3rem;
+  }
+}

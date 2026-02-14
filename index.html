@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Happy Valentine's Day" />
+    <title>💖 Happy Valentine's Day 💖</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Outfit:wght@300;400;600&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- Splash Screen -->
+    <div id="splash-screen">
+      <div class="splash-content">
+        <div class="splash-heart">💝</div>
+        <h2 class="splash-title">Happy Valentine's Day</h2>
+        <p class="splash-hint">Click để mở 💖</p>
+      </div>
+    </div>
+
+    <div id="background-particles"></div>
+    <canvas id="heart-canvas"></canvas>
+
+    <div id="text-overlay">
+      <h1 class="title">Happy Valentine's Day</h1>
+      <p class="subtitle">❤️ Không biết 50 năm sau a vs e sẽ thế nào nhỉ? ❤️</p>
+    </div>
+
+    <div id="message-container">
+      <p class="love-message">
+        "Dù thế nào cũng chúc em thật hạnh phúc nha!!!"
+      </p>
+    </div>
+
+    <!-- Background Music -->
+    <audio id="bg-music" loop preload="auto">
+      <source src="music.mp3" type="audio/mpeg" />
+    </audio>
+
+    <!-- Music Toggle Button -->
+    <button id="music-toggle" class="music-btn" title="Bật/Tắt nhạc">
+      <span id="music-icon">🎵</span>
+    </button>
+
+    <script src="heart.js"></script>
+  </body>
+</html>
