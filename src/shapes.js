@@ -175,6 +175,37 @@ export async function picture(n, src) {
   });
 }
 
+/** A photo as an oval of light. Also returns its world-space box and source, to lay the real one on top. */
+export async function portrait(n, { src, cutout = false }) {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  const aspect = img.naturalWidth / img.naturalHeight;
+  const halfH = Math.min(1.95, 2.5 / aspect);
+  const halfW = halfH * aspect;
+  const H = Math.ceil(Math.sqrt((n * 2.2) / aspect));
+  const W = Math.ceil(H * aspect);
+  const g = canvas2d(W, H);
+  g.drawImage(img, 0, 0, W, H);
+  const px = g.getImageData(0, 0, W, H).data;
+  const chosen = [];
+  for (const i of shuffled(W * H)) {
+    const x = (((i % W) + 0.5) / W) * 2 - 1;
+    const y = 1 - ((Math.floor(i / W) + 0.5) / H) * 2;
+    const edge = cutout ? px[i * 4 + 3] / 255 : Math.min(1, (1 - Math.hypot(x, y)) / 0.28);
+    const rgb = [px[i * 4] / 255, px[i * 4 + 1] / 255, px[i * 4 + 2] / 255];
+    const light = rgb[0] * 0.3 + rgb[1] * 0.59 + rgb[2] * 0.11;
+    if (Math.random() < edge * (0.3 + light)) chosen.push([x, y, light, ...rgb]);
+    if (chosen.length === n) break;
+  }
+  const centerY = 0.6;
+  const shape = build(n, (i) => {
+    const [x, y, light, r, gr, b] = chosen[i % chosen.length];
+    return [x * halfW, centerY + y * halfH, light * 0.02, r ** 1.8, gr ** 1.8, b ** 1.8];
+  });
+  return { ...shape, src, cutout, halfW, halfH, centerY };
+}
+
 /** Lines of text; the last one is the recipient and gets its own colour. */
 export async function text(n, lines, width) {
   const font = (px) => `700 ${px}px Charm, "Segoe Script", cursive`;

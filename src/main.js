@@ -1,6 +1,7 @@
 import * as audio from "./audio.js";
 import * as shapes from "./shapes.js";
 import { createScene } from "./scene.js";
+import { unlock } from "./vault.js";
 
 // Personalise through the link: ?n=viewer &t=to &f=from &m=message
 const params = new URLSearchParams(location.search);
@@ -8,6 +9,9 @@ const to = params.get("t")?.trim() || "Nương";
 const from = params.get("f")?.trim() || "Nguyen Dinh Tao";
 const viewer = params.get("n")?.trim() || to;
 const message = params.get("m")?.trim() || "Chúc em Giáng sinh vui vẻ,\nhạnh phúc và ấm áp nha!";
+
+// The question shown above the passphrase box. It is public, so it must not give the answer away.
+const LOCK_QUESTION = "Câu mà chỉ hai đứa mình biết là gì?";
 
 const WISHES = [
   { text: "Một điều ước cho những sáng thức dậy thấy lòng nhẹ tênh.", color: "#ff4d5e", h: 0.1 },
@@ -19,11 +23,23 @@ const WISHES = [
 const FIREWORKS = [[1, 0.35, 0.2], [1, 0.72, 0.25], [0.3, 0.65, 1], [1, 0.3, 0.6], [0.35, 1, 0.6], [0.7, 0.4, 1]];
 
 const $ = (id) => document.getElementById(id);
-const ui = { line: $("line"), hint: $("hint"), actions: $("actions"), hold: $("hold"), ring: $("ring"), orbs: $("orbs"), flash: $("flash"), letter: $("letter") };
+const ui = { line: $("line"), hint: $("hint"), actions: $("actions"), hold: $("hold"), ring: $("ring"), orbs: $("orbs"), flash: $("flash"), letter: $("letter"), photo: $("photo"), lock: $("lock"), passphrase: $("passphrase"), lockHint: $("lock-hint"), open: $("open") };
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const small = Math.min(innerWidth, innerHeight) < 600;
 const COUNT = small ? 34000 : 68000;
 const rnd = (a, b) => a + Math.random() * (b - a);
+
+/** CSS transform that maps a width x height box onto four screen points (clockwise from top left). */
+function quadTransform(width, height, [p0, p1, p2, p3]) {
+  const [ax, ay, bx, by] = [p1.x - p2.x, p1.y - p2.y, p3.x - p2.x, p3.y - p2.y];
+  const [sx, sy] = [p0.x - p1.x + p2.x - p3.x, p0.y - p1.y + p2.y - p3.y];
+  const det = ax * by - bx * ay;
+  const g = (sx * by - bx * sy) / det;
+  const h = (ax * sy - sx * ay) / det;
+  const across = [p1.x - p0.x + g * p1.x, p1.y - p0.y + g * p1.y, 0, g].map((v) => v / width);
+  const down = [p3.x - p0.x + h * p3.x, p3.y - p0.y + h * p3.y, 0, h].map((v) => v / height);
+  return `matrix3d(${[...across, ...down, 0, 0, 1, 0, p0.x, p0.y, 0, 1].map((v) => v.toFixed(9)).join()})`;
+}
 
 let scene = null;
 try {
@@ -100,12 +116,28 @@ function start({ state, render, setShape, addSparks, toScreen, toWorld, lowerQua
   let taps = 0;
   let pointer = null;
   const parallax = { x: 0, y: 0 };
+
+  // Timers in animation time: on a slow device the story waits for the picture to catch up
+  let timers = [];
+  const later = (run, ms) => timers.push({ run, at: state.time + ms / 1000 });
   const portrait = () => innerWidth < innerHeight;
 
   /* ---------- Shapes ---------- */
 
   // Built early so the big moments never wait on an image or a font
   let santaShape = shapes.picture(COUNT, "/assets/bg_santa-DpFgOynk.png").catch(() => null);
+  let photos = null; // filled in once unlocked
+  // Photos load one step ahead of the story, so they never slow it down
+  const portraits = [];
+  const loadPortrait = (i) => {
+    if (!photos[i]) return null;
+    portraits[i] ??= shapes.portrait(COUNT, photos[i]).catch(() => {
+      console.warn("Could not load photo", i + 1);
+      return null;
+    });
+    return portraits[i];
+  };
+  let shownPhoto = null;
   let nameShape;
   const prepareName = () => {
     const tall = portrait();
@@ -116,6 +148,7 @@ function start({ state, render, setShape, addSparks, toScreen, toWorld, lowerQua
   prepareName();
 
   function morph(shape, { seconds = 3, swirl = 1, size = 0.03, gain = 1, twinkle = 0.38, aurora = 1, wobble = 0.012, halfW = 2, halfH = 2.2, rotation = null }) {
+    ui.photo.classList.remove("shown");
     setShape(shape);
     if (rotation !== null) state.rotB = rotation;
     morphTime = calm ? 1.2 : seconds;
@@ -156,7 +189,7 @@ function start({ state, render, setShape, addSparks, toScreen, toWorld, lowerQua
     burst([x, y, z], { n: small ? 90 : 150, speed: rnd(2.8, 4.4), rgb, delay: rise, life: 2.6, size: 0.075, gravity: 0.2, tail: 6 });
     burst([x, y, z], { n: 60, speed: 1.1, rgb: [1, 0.9, 0.7], delay: rise, life: 1.5 });
     if (Math.random() < 0.4) burst([x, y, z], { n: 90, speed: 4, rgb: [1, 0.85, 0.5], delay: rise, life: 1.6, ring: true });
-    setTimeout(() => audio.boom(0.28), rise * 1000);
+    later(() => audio.boom(0.28), rise * 1000);
   }
 
   function flash() {
@@ -167,6 +200,41 @@ function start({ state, render, setShape, addSparks, toScreen, toWorld, lowerQua
 
   /* ---------- The story ---------- */
 
+  /** The passphrase comes first: it starts the story and decrypts the photos for later. */
+  async function begin() {
+    scatter();
+    const vault = await fetch("/assets/memories.bin")
+      .then(async (r) => (r.ok ? new Uint8Array(await r.arrayBuffer()) : null))
+      .catch(() => null);
+    if (!vault) return night(); // no photos have been locked
+    $("lock-question").textContent = LOCK_QUESTION;
+    ui.lock.addEventListener("close", () => photos || ui.lock.showModal()); // Escape is not a way in
+    $("lock-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (ui.open.disabled) return;
+      ui.open.disabled = true;
+      ui.lockHint.textContent = "Đang mở khóa…";
+      try {
+        const opened = await unlock(vault, ui.passphrase.value);
+        photos = opened.map(({ bytes, type, ...info }) => ({ ...info, src: URL.createObjectURL(new Blob([bytes], { type })) }));
+      } catch {
+        ui.lockHint.textContent = "Chưa đúng rồi, thử nhớ lại xem";
+        ui.passphrase.select();
+        if (!calm) ui.lock.animate({ translate: ["0", "-10px", "10px", "-6px", "6px", "0"] }, 380);
+        return;
+      } finally {
+        ui.open.disabled = false;
+      }
+      ui.passphrase.value = "";
+      ui.lock.close();
+      audio.arpeggio();
+      night();
+    });
+    ui.lock.showModal();
+  }
+
+  const scatter = () => morph(shapes.fireflies(COUNT), { seconds: 2.5, aurora: 0.12, size: 0.028, wobble: 0.14, halfW: 1.8, halfH: 2.2 });
+
   function night() {
     stage = "night";
     charge = 0;
@@ -175,7 +243,7 @@ function start({ state, render, setShape, addSparks, toScreen, toWorld, lowerQua
     audio.stop("bells");
     ui.hold.hidden = false;
     ui.orbs.replaceChildren();
-    morph(shapes.fireflies(COUNT), { seconds: 2.5, aurora: 0.12, size: 0.028, wobble: 0.14, halfW: 1.8, halfH: 2.2 });
+    scatter();
     say(`${viewer} ơi, đêm nay còn thiếu ánh sáng`, "Nhấn giữ đốm lửa để gom hết ánh sáng lại");
   }
 
@@ -197,7 +265,7 @@ function start({ state, render, setShape, addSparks, toScreen, toWorld, lowerQua
     burst(state.core, { n: 240, speed: 8, life: 1.6, rgb: [0.5, 0.8, 1], ring: true });
     spin = 0.2;
     say("Và thế là Giáng sinh sáng lên");
-    setTimeout(() => {
+    later(() => {
       if (stage !== "tree") return;
       say("Trên cây có năm điều ước", "Chạm từng quả cầu sáng, vuốt để xoay cây");
       hangWishes();
@@ -247,7 +315,7 @@ function start({ state, render, setShape, addSparks, toScreen, toWorld, lowerQua
     spin = 0;
     drag = 0;
     morph(shape, { seconds: 3.6, swirl: 1.2, size: small ? 0.036 : 0.025, gain: 1.45, twinkle: 0.12, aurora: 0.3, wobble: 0.004, halfW: portrait() ? 1.95 : 2.35, halfH: 2.35, rotation: 0 });
-    setTimeout(() => {
+    later(() => {
       if (stage !== "santa") return;
       say(`Ho ho ho! ${viewer} năm nay ngoan lắm!`, "Ông già Noel để lại một món quà", [["Nhận quà", giftBox]]);
     }, 3400);
@@ -255,6 +323,7 @@ function start({ state, render, setShape, addSparks, toScreen, toWorld, lowerQua
 
   function giftBox() {
     stage = "gift";
+    if (photos) loadPortrait(0);
     taps = 0;
     spin = 0.35;
     audio.chime(7);
@@ -302,9 +371,36 @@ function start({ state, render, setShape, addSparks, toScreen, toWorld, lowerQua
     drag = 0;
     morph(shape, { seconds: 3.4, swirl: 1.7, size: 0.024, aurora: 0.4, wobble: 0.008, halfW: tall ? 1.9 : 3, halfH: 2.1, rotation: 0 });
     nextFirework = state.time + 0.8;
-    setTimeout(() => {
-      if (stage === "finale") say("Bầu trời này là của riêng mình", "Chạm lên trời để bắn pháo hoa", [["Đọc thư", readLetter]]);
+    later(() => {
+      if (stage !== "finale") return;
+      say("Bầu trời này là của riêng mình", "Chạm lên trời để bắn pháo hoa", [photos ? ["Còn một bất ngờ nữa", () => memory(0)] : ["Đọc thư", readLetter]]);
     }, 3800);
+  }
+
+  async function memory(index) {
+    stage = `memory-${index}`;
+    const here = stage;
+    nextFirework = Infinity;
+    say("");
+    const photo = await loadPortrait(index);
+    if (stage !== here) return;
+    later(() => loadPortrait(index + 1), 6500); // after the morph, to keep it smooth
+    const last = index === photos.length - 1;
+    if (!photo) return last ? readLetter() : memory(index + 1);
+    spin = 0;
+    drag = 0;
+    audio.arpeggio();
+    morph(photo, { seconds: index ? 3 : 3.8, swirl: 1.4, size: small ? 0.034 : 0.025, gain: photo.cutout ? 0.8 : 1.3, twinkle: 0.12, aurora: 0.3, wobble: 0.004, halfW: photo.halfW, halfH: 2.1, rotation: 0 });
+    later(() => {
+      if (stage !== here) return;
+      shownPhoto = photo;
+      ui.photo.src = photo.src;
+      ui.photo.classList.toggle("cutout", !!photo.cutout);
+      ui.photo.hidden = false;
+      void ui.photo.offsetWidth; // so the fade runs from transparent
+      ui.photo.classList.add("shown");
+      say(photos[index].line, "", [last ? ["Đọc thư", readLetter] : ["Xem tiếp", () => memory(index + 1)]]);
+    }, index ? 4300 : 5200);
   }
 
   function readLetter() {
@@ -313,6 +409,7 @@ function start({ state, render, setShape, addSparks, toScreen, toWorld, lowerQua
       spin = 0.4;
       morph(shapes.heart(COUNT), { seconds: 3, swirl: 1, size: 0.029, halfW: 2.1, halfH: 2.2, rotation: 0 });
     }
+    if (nextFirework === Infinity) nextFirework = state.time + 2;
     openLetter();
   }
   ui.letter.addEventListener("close", () => {
@@ -380,6 +477,11 @@ function start({ state, render, setShape, addSparks, toScreen, toWorld, lowerQua
   /* ---------- Frame loop ---------- */
 
   function step(dt) {
+    const due = timers.filter((t) => t.at <= state.time);
+    if (due.length) {
+      timers = timers.filter((t) => t.at > state.time);
+      for (const t of due) t.run();
+    }
     state.mix = Math.min(1, state.mix + dt / morphTime);
     drag *= Math.exp(-dt * 2.5);
     if (!pointer) state.rotB += (spin * (calm ? 0.3 : 1) + drag) * dt;
@@ -405,6 +507,13 @@ function start({ state, render, setShape, addSparks, toScreen, toWorld, lowerQua
       if (!calm && Math.random() < 0.35) firework();
       const pace = calm ? 3 : stage === "finale" ? 1 : 2;
       nextFirework = state.time + rnd(0.4, 1.1) * pace;
+    }
+    if (shownPhoto) {
+      const { halfW, halfH, centerY } = shownPhoto;
+      const [top, bottom] = [centerY + halfH, centerY - halfH];
+      const corners = [[-halfW, top], [halfW, top], [halfW, bottom], [-halfW, bottom]].map(([x, y]) => toScreen([x, y, 0]));
+      const [width, height] = [800, (800 * halfH) / halfW];
+      Object.assign(ui.photo.style, { width: `${width}px`, height: `${height}px`, transform: quadTransform(width, height, corners) });
     }
     for (const orb of ui.orbs.children) {
       const p = rotated(orb.point);
@@ -436,6 +545,6 @@ function start({ state, render, setShape, addSparks, toScreen, toWorld, lowerQua
     requestAnimationFrame(frame);
   }
 
-  night();
+  begin();
   requestAnimationFrame(frame);
 }

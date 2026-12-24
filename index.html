@@ -15,6 +15,7 @@
   </head>
   <body>
     <canvas id="stage" aria-hidden="true"></canvas>
+    <img id="photo" alt="" hidden />
     <div id="flash" aria-hidden="true"></div>
     <div id="orbs"></div>
 
@@ -26,12 +27,21 @@
       <div id="actions"></div>
     </main>
 
-    <button id="hold" type="button" aria-label="Nhấn giữ để thắp sáng">
+    <button id="hold" type="button" hidden aria-label="Nhấn giữ để thắp sáng">
       <svg viewBox="0 0 120 120" aria-hidden="true">
         <circle cx="60" cy="60" r="54" />
         <circle id="ring" cx="60" cy="60" r="54" pathLength="1" />
       </svg>
     </button>
+
+    <dialog id="lock" aria-labelledby="lock-question">
+      <form id="lock-form" autocomplete="off">
+        <h2 id="lock-question"></h2>
+        <input id="passphrase" type="text" aria-label="Mật mã" aria-describedby="lock-hint" autocomplete="off" autocapitalize="none" spellcheck="false" required autofocus />
+        <p id="lock-hint" role="status"></p>
+        <button id="open" type="submit">Mở khóa</button>
+      </form>
+    </dialog>
 
     <dialog id="letter" aria-labelledby="letter-title">
       <article>
