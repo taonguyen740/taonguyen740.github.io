@@ -1,0 +1,110 @@
+:root {
+  --night: #030612;
+  --snow: #f4f1e8;
+  --gold: #ffd58a;
+  --berry: #8f1026;
+  --display: "Charm", "Segoe Script", cursive;
+  --ui: "Be Vietnam Pro", system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--night); color: var(--snow); font-family: var(--ui); }
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
+
+#stage { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+#flash { position: fixed; inset: 0; background: #fff3d6; opacity: 0; pointer-events: none; }
+#flash.go { animation: flash 1.4s ease-out; }
+@keyframes flash { 0% { opacity: .9; } 100% { opacity: 0; } }
+
+/* Captions sit straight on the scene, over a soft shadow of the lake */
+#caption {
+  position: fixed; inset: auto 0 0; pointer-events: none; text-align: center;
+  padding: 6rem 1.25rem calc(1.75rem + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgb(3 6 18 / .72) 65%);
+}
+body:has(#letter[open]) #caption { visibility: hidden; }
+#line {
+  margin: 0 auto; max-width: 36ch; font: 700 clamp(1.7rem, 4.6vw, 3rem)/1.35 var(--display);
+  text-wrap: balance; text-shadow: 0 2px 24px var(--night); transition: opacity .45s, transform .45s, filter .45s;
+}
+#line.out { opacity: 0; transform: translateY(12px); filter: blur(6px); }
+#hint { margin: .5rem auto 0; min-height: 1.5em; text-wrap: balance; font-size: 1rem; color: #c9d3ea; text-shadow: 0 1px 12px var(--night); }
+#actions { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; margin-top: .9rem; min-height: 3rem; }
+#actions button {
+  pointer-events: auto; min-height: 48px; padding: .6rem 1.6rem; border: 0; border-radius: 99px;
+  font-weight: 600; background: var(--gold); color: #2a1604; box-shadow: 0 0 36px rgb(255 190 90 / .45);
+  animation: rise .6s both; transition: transform .2s, box-shadow .2s;
+}
+#actions button + button { background: rgb(12 22 48 / .85); color: var(--snow); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28); }
+#actions button:hover { transform: scale(1.04); }
+#actions button:active { transform: scale(.97); }
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+
+#mute {
+  position: fixed; z-index: 2; top: calc(.75rem + env(safe-area-inset-top)); right: 1rem; min-height: 44px; padding: 0 .75rem;
+  border: 0; border-radius: 8px; background: none; font-size: .9rem; color: #c9d3ea; text-shadow: 0 1px 8px var(--night);
+}
+
+#hold {
+  position: fixed; left: 50%; top: 40%; width: 132px; height: 132px; margin: -66px; padding: 0;
+  border: 0; border-radius: 50%; background: radial-gradient(circle, rgb(255 214 138 / .5), transparent 62%);
+  touch-action: none; animation: breathe 2.4s ease-in-out infinite;
+}
+#hold svg { width: 100%; transform: rotate(-90deg); fill: none; stroke: rgb(255 255 255 / .25); stroke-width: 1.5; }
+#ring { stroke: var(--gold); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+@keyframes breathe { 50% { transform: scale(1.09); } }
+
+.orb {
+  position: fixed; left: 0; top: 0; width: 56px; height: 56px; margin: -28px; padding: 0; border: 0; background: none; border-radius: 50%;
+}
+.orb::before {
+  content: ""; position: absolute; inset: 14px; border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff, var(--c) 38%, color-mix(in srgb, var(--c), #000 55%));
+  box-shadow: 0 0 22px 5px var(--c); animation: pulse 1.8s ease-in-out infinite;
+}
+.orb.lit::before { --c: #ffd58a; inset: 19px; animation: none; box-shadow: 0 0 14px 2px var(--c); }
+@keyframes pulse { 50% { transform: scale(1.22); } }
+
+#letter {
+  width: min(92vw, 600px); max-width: none; max-height: calc(100dvh - 2rem); padding: 0; border: 0; overflow: auto;
+  background: none; color: var(--berry); perspective: 1400px;
+}
+#letter::backdrop { background: rgb(3 6 18 / .45); }
+#letter article {
+  position: relative; isolation: isolate; container-type: inline-size; display: flex; flex-direction: column; justify-content: center;
+  min-height: min(92vw, 600px); padding: 27% 13% 25%; text-align: center; border-radius: 6px; overflow: hidden;
+  background: #efe9dc;
+}
+#letter[open] article { animation: unfold 1.1s cubic-bezier(.2, .9, .25, 1) both; transform-origin: 50% 0; }
+@keyframes unfold { from { opacity: 0; transform: rotateX(-88deg) translateY(-30px); } }
+/* The two corner ornaments of the card art, pinned separately so the letter can grow with its text */
+#letter article::before, #letter article::after {
+  content: ""; position: absolute; z-index: -1; left: 0; width: 100%; aspect-ratio: 1;
+  background: url("/assets/bg_card_empty-ss-S7vfO.png") center / 100%;
+}
+#letter article::before { top: 0; -webkit-mask: linear-gradient(to bottom right, #000 41%, transparent 55%); mask: linear-gradient(to bottom right, #000 41%, transparent 55%); }
+#letter article::after { bottom: 0; -webkit-mask: linear-gradient(to top left, #000 41%, transparent 55%); mask: linear-gradient(to top left, #000 41%, transparent 55%); }
+#letter h2 { margin: 0; font: 700 clamp(1.8rem, 11cqi, 3.7rem)/1.15 var(--display); }
+#letter p { margin: 0; overflow-wrap: anywhere; }
+#letter #to { margin-top: .5rem; font: 700 clamp(1.15rem, 5cqi, 1.7rem)/1.4 var(--display); color: #8a5a12; }
+#letter #message { margin: 1rem 0; font: 400 clamp(1.15rem, 5.4cqi, 1.9rem)/1.5 var(--display); white-space: pre-line; }
+#message span { opacity: 0; animation: ink .7s forwards; animation-delay: calc(.9s + var(--i) * .13s); }
+@keyframes ink { from { opacity: 0; filter: blur(5px); } to { opacity: 1; filter: none; } }
+#letter #from { font: 700 clamp(1.05rem, 4.4cqi, 1.5rem)/1.4 var(--display); }
+#close:focus-visible { outline-color: var(--berry); }
+#close { align-self: center; min-height: 44px; margin-top: .75rem; padding: 0 1rem; border: 0; background: none; color: var(--berry); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+
+body.plain { background: #1b0f08 url("/assets/bg_living_room-Dlg98on1.png") center / cover; }
+
+@media (max-height: 520px) {
+  #line { font-size: 1.4rem; max-width: none; }
+  #caption { padding-bottom: .75rem; }
+  #hold { top: 34%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition: none !important; }
+  #flash { display: none; }
+}

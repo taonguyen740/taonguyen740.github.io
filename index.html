@@ -1,14 +1,47 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="vi">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>merry-christmas</title>
-    <script type="module" crossorigin src="/assets/index-PbiNQaH9.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-BXpmr7er.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#030612" />
+    <meta name="description" content="Có một đêm Giáng sinh đang chờ được thắp sáng." />
+    <title>Thắp sáng đêm Giáng sinh</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600&family=Charm:wght@400;700&display=swap" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.js"></script>
   </head>
   <body>
-    <div id="root"></div>
+    <canvas id="stage" aria-hidden="true"></canvas>
+    <div id="flash" aria-hidden="true"></div>
+    <div id="orbs"></div>
+
+    <button id="mute" type="button" aria-pressed="false">Tắt tiếng</button>
+
+    <main id="caption">
+      <h1 id="line" aria-live="polite"></h1>
+      <p id="hint"></p>
+      <div id="actions"></div>
+    </main>
+
+    <button id="hold" type="button" aria-label="Nhấn giữ để thắp sáng">
+      <svg viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="54" />
+        <circle id="ring" cx="60" cy="60" r="54" pathLength="1" />
+      </svg>
+    </button>
+
+    <dialog id="letter" aria-labelledby="letter-title">
+      <article>
+        <h2 id="letter-title">Merry Christmas</h2>
+        <p id="to"></p>
+        <p id="message"></p>
+        <p id="from"></p>
+        <button id="close" type="button">Gấp thư lại</button>
+      </article>
+    </dialog>
+    <noscript>Trang này cần JavaScript để thắp sáng đêm Giáng sinh.</noscript>
   </body>
 </html>
